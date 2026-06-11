@@ -200,6 +200,8 @@ export class FixedLayout extends HTMLElement {
     }
     open(book) {
         this.book = book
+        // The spreads are made anew, so the one shown is not one of them
+        this.#index = -1
         const { rendition } = book
         this.spread = rendition?.spread
         this.defaultViewport = rendition?.viewport
