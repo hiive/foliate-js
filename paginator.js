@@ -208,7 +208,7 @@ const setStylesImportant = (el, styles) => {
 }
 
 class View {
-    #observer = new ResizeObserver(() => this.expand())
+    #observer
     #element = document.createElement('div')
     #iframe = document.createElement('iframe')
     #contentRange = document.createRange()
@@ -270,6 +270,8 @@ class View {
                 const layout = beforeRender?.({ vertical, rtl, background })
                 this.#iframe.style.display = 'block'
                 this.render(layout)
+                // the section's own window observes its body: sizes are compared within the document they are in
+                this.#observer = new doc.defaultView.ResizeObserver(() => this.expand())
                 this.#observer.observe(doc.body)
 
                 // the resize observer above doesn't work in Firefox
@@ -416,7 +418,8 @@ class View {
         return this.#overlayer
     }
     destroy() {
-        if (this.document) this.#observer.unobserve(this.document.body)
+        // the iframe may be out of the page already, with no document to name
+        this.#observer?.disconnect()
     }
 }
 
@@ -1119,10 +1122,10 @@ export class Paginator extends HTMLElement {
         this.#view.document.defaultView.focus()
     }
     destroy() {
-        this.#observer.unobserve(this)
-        this.#view.destroy()
+        this.#observer.unobserve(this.#container)
+        this.#view?.destroy()
         this.#view = null
-        this.sections[this.#index]?.unload?.()
+        this.sections?.[this.#index]?.unload?.()
         this.#mediaQuery.removeEventListener('change', this.#mediaQueryListener)
     }
 }
